@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pizza nya bikin sendiri kay - Expressive Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #2c2137; --primary-color: #4a3a5e; --accent-color: #ffc800;
+            --text-color: #eee; --border-color: #1a1423; --success-color: #7bed9f;
+            --fail-color: #ff6b81; --xp-color: #3498db;
+        }
+
+        body {
+            background-color: var(--bg-color); display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; font-family: 'Press Start 2P', cursive; color: var(--text-color);
+        }
+        
+        .game-container {
+            width: 95%; max-width: 1000px; background-color: var(--primary-color); border: 5px solid var(--border-color);
+            box-shadow: 0 0 0 5px var(--primary-color), 0 0 0 10px var(--border-color);
+            padding: 20px; display: flex; gap: 20px;
+        }
+        
+        .pizza-station { flex-grow: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        .plate {
+            width: 100%; max-width: 500px; background-color: #3b2e4a; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center; border: 3px solid #1a1423; aspect-ratio: 1 / 1;
+        }
+        .pizza { width: 90%; height: 90%; background-color: #eab676; border-radius: 50%; position: relative; cursor: pointer; }
+        .cheese { width: 90%; height: 90%; background-color: #f5d371; border-radius: 50%; position: absolute; top: 5%; left: 5%; }
+
+        .game-panel { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px; }
+
+        /* Gaya Karakter Oven */
+        .oven-character {
+            background-color: #596275; border: 5px solid var(--border-color);
+            width: 100%; height: 180px; position: relative;
+            display: flex; justify-content: center; align-items: center; overflow: hidden;
+            transition: transform 0.2s;
+        }
+        .oven-face { position: relative; }
+        .oven-eye {
+            width: 20px; height: 30px; background-color: white;
+            border-radius: 50%; display: inline-block; margin: 0 15px;
+            animation: blink 4s infinite ease-in-out;
+            transition: all 0.3s;
+        }
+        .oven-mouth {
+            width: 80px; height: 15px; background-color: var(--border-color);
+            border-radius: 5px 5px 15px 15px; position: absolute;
+            bottom: -40px; left: 50%; transform: translateX(-50%);
+            transition: all 0.3s ease-in-out;
+        }
+        .oven-fire {
+            position: absolute; bottom: -5px; width: 110%; height: 10px;
+            background: linear-gradient(to right, #f0932b, #ff5252, #f0932b);
+            filter: blur(5px);
+        }
+
+        /* Animasi & Ekspresi Oven */
+        @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
+        .oven-character.happy .oven-mouth { height: 40px; border-radius: 50%; bottom: -50px; }
+        .oven-character.impatient { animation: shake 0.5s infinite; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        /* [BARU] Ekspresi Sedih & Bingung */
+        .oven-character.sad .oven-mouth { border-radius: 20px 20px 5px 5px; bottom: -20px; height: 25px; }
+        .oven-character.sad .oven-eye { transform: scaleY(0.8); }
+        .oven-character.confused .oven-mouth { transform: translateX(-30%) rotate(-15deg); width: 60px; }
+        .oven-character.confused .oven-eye:first-child { transform: translateX(-5px); }
+        .oven-character.confused .oven-eye:last-child { transform: translateX(5px); }
+
+        .pesanan-scroll {
+            background-color: #e8dcb5; color: #3b2e4a; padding: 20px; border: 5px solid #c8b584;
+            flex-grow: 1; box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+        }
+        .pesanan-scroll h2 { margin: 0 0 15px 0; font-size: 1em; text-align: center; border-bottom: 3px solid #c8b584; padding-bottom: 10px; }
+        #order-details { margin: 0; font-size: 0.9em; line-height: 1.8; list-style: none; padding-left: 0; }
+        #feedback-text { margin-top: 15px; font-size: 0.8em; text-align: center; font-weight: bold; min-height: 4em; }
+
+        .controls { width: 100%; background-color: var(--bg-color); border: 3px solid var(--border-color); padding: 15px; }
+        .controls label { font-size: 0.8em; margin-bottom: 10px; display: block; }
+        .topping-button {
+            background-color: #4a3a5e; border: 3px solid var(--border-color); color: var(--text-color);
+            padding: 10px; font-family: 'Press Start 2P', cursive; cursor: pointer; transition: all 0.1s;
+        }
+        .topping-button:disabled { background-color: #333; color: #777; cursor: not-allowed; }
+        .topping-button.active, .topping-button:not(:disabled):hover { background-color: var(--accent-color); color: var(--border-color); }
+        
+        .game-actions { display: flex; gap: 10px; margin-top: auto;}
+        .game-actions button { flex-grow: 1; }
+        #sajikan-btn { background-color: #27ae60; }
+        #pesanan-baru-btn { background-color: #3498db; }
+
+        .topping { position: absolute; transform: translate(-50%, -50%); }
+        .peperoni { width: 15%; height: 15%; background-color: #c43a31; border-radius: 50%; }
+        .mushroom { width: 12%; height: 12%; background: #d3c5b3; border-radius: 50% 50% 4px 4px; }
+        .olive { width: 10%; height: 10%; background-color: #333; border-radius: 50%; }
+        .chili { width: 15%; height: 15%; background-color: #e74c3c; border-radius: 50% 0 50% 0; }
+
+        @media (max-width: 850px) {
+            .game-container { flex-direction: column; }
+            .game-panel { width: 100%; order: -1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="pizza-station">
+            <div class="plate"><div class="pizza" id="pizza-area"><div class="cheese"></div></div></div>
+        </div>
+        <div class="game-panel">
+            <div class="oven-character" id="oven-npc">
+                <div class="oven-face">
+                    <div class="oven-eye"></div><div class="oven-eye"></div><div class="oven-mouth"></div>
+                </div>
+                <div class="oven-fire"></div>
+            </div>
+            <div class="pesanan-scroll">
+                <h2>Pesanan Pelanggan</h2>
+                <ul id="order-details"></ul>
+                <p id="feedback-text"></p>
+            </div>
+            <div class="controls" id="controls-container">
+                <label>Pilih Topping:</label>
+            </div>
+            <div class="game-actions">
+                <button id="sajikan-btn" class="topping-button">Sajikan!</button>
+                <button id="pesanan-baru-btn" class="topping-button">Pesanan Baru</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA GAME ---
+        const TOPPINGS = {
+            peperoni: "Pepperoni", mushroom: "Jamur",
+            olive: "Zaitun", chili: "Cabai"
+        };
+        const bahanTersedia = ['peperoni', 'mushroom', 'olive', 'chili'];
+        let pesananSaatIni = {};
+        let currentTopping = 'peperoni';
+
+        // --- ELEMEN UI ---
+        const pizza = document.getElementById('pizza-area');
+        const orderDetailsEl = document.getElementById('order-details');
+        const feedbackTextEl = document.getElementById('feedback-text');
+        const sajikanBtn = document.getElementById('sajikan-btn');
+        const pesananBaruBtn = document.getElementById('pesanan-baru-btn');
+        const controlsContainer = document.getElementById('controls-container');
+        const ovenNpc = document.getElementById('oven-npc');
+
+        // --- FUNGSI KARAKTER ---
+        function setOvenExpression(expression = '') {
+            ovenNpc.className = 'oven-character';
+            if (expression) ovenNpc.classList.add(expression);
+        }
+
+        // --- FUNGSI INTI GAME ---
+        function tampilkanPesanan() {
+            orderDetailsEl.innerHTML = "";
+            for (const bahan in pesananSaatIni) {
+                if(TOPPINGS[bahan]) {
+                    const li = document.createElement('li');
+                    li.textContent = `- ${pesananSaatIni[bahan]}x ${TOPPINGS[bahan]}`;
+                    orderDetailsEl.appendChild(li);
+                }
+            }
+        }
+        
+        function cekPesanan() {
+            const pizzaToppings = {};
+            bahanTersedia.forEach(b => pizzaToppings[b] = 0);
+            document.querySelectorAll('.topping').forEach(t => {
+                const type = Array.from(t.classList).find(c => TOPPINGS[c]);
+                if(type) pizzaToppings[type]++;
+            });
+
+            let pesananBenar = true;
+            if (Object.keys(pesananSaatIni).length === 0) pesananBenar = false;
+            for (const bahan in pesananSaatIni) {
+                if (pizzaToppings[bahan] !== pesananSaatIni[bahan]) pesananBenar = false;
+            }
+            for (const bahan in pizzaToppings) {
+                if (pizzaToppings[bahan] > 0 && !pesananSaatIni[bahan]) pesananBenar = false;
+            }
+
+            if (pesananBenar) {
+                feedbackTextEl.textContent = "Sempurna! Pelanggan suka sekali!";
+                setOvenExpression('happy');
+            } else {
+                feedbackTextEl.textContent = "Hmm, pesanannya tidak sesuai...";
+                setOvenExpression('sad'); // <-- [DIUBAH] Ekspresi sedih saat gagal
+            }
+            sajikanBtn.disabled = true;
+        }
+
+        function renderToppingButtons() {
+            controlsContainer.innerHTML = '<label>Pilih Topping:</label>';
+            bahanTersedia.forEach(bahan => {
+                const btn = document.createElement('button');
+                btn.classList.add('topping-button');
+                btn.dataset.topping = bahan;
+                btn.textContent = TOPPINGS[bahan];
+                if (bahan === currentTopping) btn.classList.add('active');
+                
+                btn.addEventListener('click', () => {
+                    currentTopping = btn.dataset.topping;
+                    document.querySelectorAll('.controls .topping-button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                });
+                controlsContainer.appendChild(btn);
+            });
+        }
+        
+        // --- FUNGSI PEMANGGIL AI ---
+        async function buatPesananBaruDariAI() {
+            pizza.innerHTML = '<div class="cheese"></div>';
+            feedbackTextEl.textContent = "Menunggu pelanggan berikutnya...";
+            orderDetailsEl.innerHTML = "";
+            setOvenExpression('confused'); // <-- [DIUBAH] Ekspresi bingung saat menunggu
+            sajikanBtn.disabled = true;
+            pesananBaruBtn.disabled = true;
+
+            const API_KEY = "AIzaSyDs-MMzM6FY16Z1oRUymbvbUvSdMptMOTI"; // <-- JANGAN LUPA ISI INI
+            const model = 'gemini-1.5-flash';
+
+            const prompt = `Kamu adalah kasir ramah di sebuah kedai pizza. 
+            Buat satu pesanan pizza dari seorang pelanggan (contoh: pelajar, pekerja kantor, turis).
+            Deskripsikan pelanggannya & dialognya secara singkat dan santai.
+            Sebutkan 1 atau 2 bahan dari daftar berikut: ${bahanTersedia.join(', ')}.
+            Jawab HANYA dalam format JSON ini:
+            {
+              "pelanggan": "Seorang mahasiswa",
+              "dialog": "Aku mau yang simpel tapi ngenyangin ya!",
+              "resep": { "peperoni": 3 }
+            }`;
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                if (!response.ok) throw new Error(`Error ${response.status}`);
+
+                const data = await response.json();
+                const responseText = data.candidates[0].content.parts[0].text.trim();
+                const cleanJsonText = responseText.replace(/```json\n|```/g, '');
+                const orderData = JSON.parse(cleanJsonText);
+                
+                setOvenExpression(''); // Kembali ke netral setelah dapat pesanan
+                pesananSaatIni = orderData.resep;
+                feedbackTextEl.textContent = `${orderData.pelanggan} berkata: "${orderData.dialog}"`;
+                tampilkanPesanan();
+
+            } catch (error) {
+                console.error("Error:", error);
+                setOvenExpression('sad'); // Ekspresi sedih jika AI gagal
+                feedbackTextEl.textContent = "Koneksi sedang sibuk! Coba resep darurat ini.";
+                pesananSaatIni = { "mushroom": 2 }; 
+                tampilkanPesanan();
+            } finally {
+                sajikanBtn.disabled = false;
+                pesananBaruBtn.disabled = false;
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        pizza.addEventListener('click', (e) => {
+            if (e.target.classList.contains('topping')) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+            const toppingEl = document.createElement('div');
+            toppingEl.classList.add('topping', currentTopping);
+            toppingEl.style.left = `${(x / e.currentTarget.offsetWidth) * 100}%`;
+            toppingEl.style.top = `${(y / e.currentTarget.offsetHeight) * 100}%`;
+            toppingEl.addEventListener('click', (event) => { event.stopPropagation(); event.target.remove(); });
+            pizza.appendChild(toppingEl);
+        });
+
+        sajikanBtn.addEventListener('click', cekPesanan);
+        pesananBaruBtn.addEventListener('click', buatPesananBaruDariAI);
+
+        // --- INISIALISASI GAME ---
+        renderToppingButtons();
+        buatPesananBaruDariAI();
+    </script>
+</body>
+</html>
